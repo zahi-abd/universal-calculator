@@ -1,8 +1,6 @@
 class ExpressionEvaluator {
-  // Main function
   static double? evaluate(String expression) {
     try {
-      // Remove spaces and normalize operators
       expression = expression
           .replaceAll(' ', '')
           .replaceAll('×', '*')
@@ -29,7 +27,7 @@ class ExpressionEvaluator {
     }
   }
 
-  // Step 1: Split expression into tokens
+  //Split expression into tokens
   static List<String> _tokenize(String expression) {
     List<String> tokens = [];
     String number = '';
@@ -75,7 +73,7 @@ class ExpressionEvaluator {
     return tokens;
   }
 
-  // Step 2: Operator priority
+  //Operator priority
   static int _precedence(String operator) {
     if (operator == '+' || operator == '-') {
       return 1;

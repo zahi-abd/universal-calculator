@@ -1,5 +1,11 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+import 'widgets/category_selector.dart';
+import 'widgets/conversion_card.dart';
+import 'widgets/switch_button.dart';
+import 'widgets/calculator_keypad.dart';
 
 import 'data/currencies.dart';
 import 'data/units.dart';
@@ -17,19 +23,14 @@ class _HomeState extends State<Home> {
   // App colors
   static const Color purple = Color(0xFF3927D9);
   static const Color background = Color(0xFFF8F9FE);
-  static const Color lightPurple = Color(0xFFF0F2FF);
 
   // Conversion state
   String selectedCategory = 'Currency';
   String topUnit = 'USD';
   String bottomUnit = 'LBP';
 
-
-  String expression ='0';
+  String expression = '0';
   bool isTopActive = true;
-
-  final TextEditingController inputController =
-  TextEditingController(text: '0');
 
   final List<String> categories = [
     'Currency',
@@ -52,13 +53,7 @@ class _HomeState extends State<Home> {
     '0', '.', '⌫', '=',
   ];
 
-  @override
-  void dispose() {
-    inputController.dispose();
-    super.dispose();
-  }
-
-  // Get the available units for the selected category.
+  // Get available units for the selected category
   List<String> get availableUnits {
     if (selectedCategory == 'Currency') {
       return currencyRates.keys.toList();
@@ -67,7 +62,7 @@ class _HomeState extends State<Home> {
     return measurementUnits[selectedCategory] ?? [];
   }
 
-  // Calculate the converted result.
+  // Calculate the converted result
   double? get convertedValue {
     double? amount = ExpressionEvaluator.evaluate(expression);
 
@@ -90,7 +85,7 @@ class _HomeState extends State<Home> {
     }
   }
 
-  // Format a number with commas and decimals.
+  // Format a number with commas and decimals
   String formatNumber(double? value) {
     if (value == null || !value.isFinite) {
       return '—';
@@ -135,23 +130,24 @@ class _HomeState extends State<Home> {
     return grouped;
   }
 
-  // Update the active expression.
+  // Update the calculator expression
   void updateExpression(String value) {
     setState(() {
       expression = value;
-      inputController.text = value;
     });
   }
 
-  // Handle calculator button presses.
+  // Handle calculator button presses
   void onKeyPressed(String key) {
     if (key == 'AC') {
-      updateExpression('');
+      updateExpression('0');
       return;
     }
 
     if (key == '⌫') {
-      if (expression.isNotEmpty) {
+      if (expression.length <= 1) {
+        updateExpression('0');
+      } else {
         updateExpression(
           expression.substring(0, expression.length - 1),
         );
@@ -168,14 +164,19 @@ class _HomeState extends State<Home> {
       return;
     }
 
+    // Replace the initial zero with the first number
     if (expression == '0' && '0123456789'.contains(key)) {
       updateExpression(key);
+    } else if (expression == '0' && key == '−') {
+      updateExpression('−');
+    } else if (expression == '0' && key == '(') {
+      updateExpression('(');
     } else {
       updateExpression(expression + key);
     }
   }
 
-  // Change the selected conversion category.
+  // Change the selected conversion category
   void changeCategory(String category) {
     if (category == selectedCategory) {
       return;
@@ -189,31 +190,27 @@ class _HomeState extends State<Home> {
       topUnit = units.first;
       bottomUnit = units.length > 1 ? units[1] : units.first;
 
-      expression = '';
-      inputController.clear();
+      expression = '0';
       isTopActive = true;
     });
   }
 
-  // Reverse the conversion direction.
+  // Reverse the conversion direction
   void swapDirection() {
     double? result = convertedValue;
 
     setState(() {
       isTopActive = !isTopActive;
 
-      // The previous result becomes the new input.
       if (result != null && result.isFinite) {
         expression = result.toString();
       } else {
-        expression = '';
+        expression = '0';
       }
-
-      inputController.text = expression;
     });
   }
 
-  // Change a unit from one of the dropdowns.
+  // Change the unit from a dropdown
   void changeUnit(bool isTop, String? unit) {
     if (unit == null) {
       return;
@@ -228,7 +225,7 @@ class _HomeState extends State<Home> {
     });
   }
 
-  // Copy text to the clipboard.
+  // Copy text to the clipboard
   Future<void> copyValue(String value) async {
     if (value.isEmpty || value == '—') {
       return;
@@ -246,7 +243,7 @@ class _HomeState extends State<Home> {
     );
   }
 
-  // Small icon for each category.
+  // Get the icon for each category
   IconData categoryIcon(String category) {
     switch (category) {
       case 'Currency':
@@ -274,315 +271,22 @@ class _HomeState extends State<Home> {
     }
   }
 
-  // Category buttons
-  Widget buildCategories() {
-    return SizedBox(
-      height: 48,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: categories.length,
-        itemBuilder: (context, index) {
-          String category = categories[index];
-          bool selected = selectedCategory == category;
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: ElevatedButton.icon(
-              onPressed: () => changeCategory(category),
-              icon: Icon(
-                categoryIcon(category),
-                size: 18,
-              ),
-              label: Text(category),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: selected ? purple : Colors.white,
-                foregroundColor: selected ? Colors.white : Colors.black87,
-                elevation: selected ? 2 : 0,
-                padding: const EdgeInsets.symmetric(horizontal: 17),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(25),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  // Unit dropdown for either conversion card.
-  Widget buildUnitDropdown(bool isTop) {
-    String selectedUnit = isTop ? topUnit : bottomUnit;
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 270),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: lightPurple,
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: selectedUnit,
-          isDense: true,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-            size: 20,
-          ),
-          selectedItemBuilder: (context) {
-            return availableUnits.map((unit) {
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    unit,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF242638),
-                    ),
-                  ),
-                ],
-              );
-            }).toList();
-          },
-          items: availableUnits.map((unit) {
-            return DropdownMenuItem<String>(
-              value: unit,
-              child: Text(
-                unit,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
-              ),
-            );
-          }).toList(),
-          onChanged: (unit) => changeUnit(isTop, unit),
-        ),
-      ),
-    );
-  }
-
-  // Conversion card
-  Widget buildConversionCard(bool isTop) {
+  // Create a conversion card using the new widget class
+  Widget createConversionCard(bool isTop) {
     bool active = isTop == isTopActive;
+
     String unit = isTop ? topUnit : bottomUnit;
 
     String displayedValue =
     active ? expression : formatNumber(convertedValue);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: buildUnitDropdown(isTop),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                unit,
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 19),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: active
-                    ? TextField(
-                  controller: inputController,
-                  readOnly: true,
-                  showCursor: true,
-                  keyboardType: TextInputType.none,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 29,
-                    fontWeight: FontWeight.bold,
-                    color: purple,
-                  ),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: '0',
-                  ),
-                )
-                    : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    displayedValue,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 29,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF10172B),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 10),
-
-              TextButton.icon(
-                onPressed: () => copyValue(displayedValue),
-                icon: const Icon(
-                  Icons.copy_outlined,
-                  size: 15,
-                ),
-                label: const Text(
-                  'Copy',
-                  style: TextStyle(fontSize: 12),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: purple,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(60, 35),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Switch button positioned between both cards.
-  Widget buildSwitchButton() {
-    return Center(
-      child: Material(
-        color: purple,
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: swapDirection,
-          child: const Padding(
-            padding: EdgeInsets.all(10),
-            child: Icon(
-              Icons.swap_vert,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Individual calculator key
-  Widget buildKey(String key) {
-    bool isEqual = key == '=';
-    bool isClear = key == 'AC';
-    bool isOperator = ['+', '−', '×', '÷'].contains(key);
-
-    Color keyColor = lightPurple;
-    Color textColor = const Color(0xFF151827);
-
-    if (isEqual) {
-      keyColor = purple;
-      textColor = Colors.white;
-    } else if (isClear) {
-      keyColor = const Color(0xFFFFDEDE);
-      textColor = const Color(0xFF981B29);
-    } else if (isOperator) {
-      keyColor = const Color(0xFFF3F0FF);
-      textColor = purple;
-    }
-
-    return Material(
-      color: keyColor,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => onKeyPressed(key),
-        child: Center(
-          child: key == '⌫'
-              ? Icon(
-            Icons.backspace_outlined,
-            color: textColor,
-            size: 23,
-          )
-              : Text(
-            key,
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight:
-              isEqual || isClear || isOperator
-                  ? FontWeight.bold
-                  : FontWeight.w500,
-              color: textColor,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Fixed calculator keypad
-  Widget buildKeypad(double keyHeight) {
-    const double gap = 9;
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: SizedBox(
-        height: keyHeight * 5 + gap * 4,
-        child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: keypadKeys.length,
-          gridDelegate:
-          SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            mainAxisSpacing: gap,
-            crossAxisSpacing: gap,
-            mainAxisExtent: keyHeight,
-          ),
-          itemBuilder: (context, index) {
-            return buildKey(keypadKeys[index]);
-          },
-        ),
-      ),
+    return ConversionCard(
+      active: active,
+      unit: unit,
+      displayedValue: displayedValue,
+      availableUnits: availableUnits,
+      onUnitChanged: (value) => changeUnit(isTop, value),
+      onCopy: copyValue,
     );
   }
 
@@ -590,7 +294,7 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.sizeOf(context).height;
 
-    // Smaller keys on shorter phone screens.
+    // Smaller keys on shorter screens
     double keyHeight = screenHeight < 740 ? 43 : 55;
 
     return Scaffold(
@@ -654,22 +358,28 @@ class _HomeState extends State<Home> {
                   children: [
                     const SizedBox(height: 10),
 
-                    buildCategories(),
+                    CategorySelector(
+                      categories: categories,
+                      selectedCategory: selectedCategory,
+                      categoryIcon: categoryIcon,
+                      onCategoryChanged: changeCategory,
+                    ),
 
                     const SizedBox(height: 18),
 
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                      ),
                       child: Column(
                         children: [
-                          buildConversionCard(true),
+                          createConversionCard(true),
 
-                          Transform.translate(
-                            offset: const Offset(0, 0),
-                            child: buildSwitchButton(),
+                          SwitchButton(
+                            onSwitch: swapDirection,
                           ),
 
-                          buildConversionCard(false),
+                          createConversionCard(false),
                         ],
                       ),
                     ),
@@ -680,8 +390,12 @@ class _HomeState extends State<Home> {
               ),
             ),
 
-            // Calculator always stays at the bottom.
-            buildKeypad(keyHeight),
+            // Fixed calculator
+            CalculatorKeypad(
+              keypadKeys: keypadKeys,
+              keyHeight: keyHeight,
+              onKeyPressed: onKeyPressed,
+            ),
           ],
         ),
       ),

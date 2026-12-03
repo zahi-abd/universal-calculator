@@ -15,8 +15,7 @@ class Converter {
     return amount / fromRate * toRate;
   }
 
-  // Measurement conversion factors
-  // Each value represents how many base units equal one unit.
+
   static const Map<String, Map<String, double>> factors = {
     'Length': {
       //base unit
